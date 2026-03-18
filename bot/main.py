@@ -22,7 +22,8 @@ def main():
         print("TELEGRAM_TOKEN ve ANTHROPIC_API_KEY .env dosyasında tanımlanmalı!")
         return
 
-    db = Database("bot_data.db")
+    database_url = os.getenv("DATABASE_URL")
+    db = Database(database_url)
     db.init()
 
     ai = ClaudeClient(anthropic_key)
