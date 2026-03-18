@@ -1,8 +1,14 @@
 import os
+import logging
 from dotenv import load_dotenv
+
+logging.basicConfig(
+    format="%(asctime)s - %(name)s - %(levelname)s - %(message)s",
+    level=logging.INFO,
+)
 from telegram.ext import ApplicationBuilder, CommandHandler, MessageHandler, filters
 from bot.database import Database
-from bot.gemini_client import GeminiClient
+from bot.claude_client import ClaudeClient
 from bot.handlers import create_handlers
 
 
@@ -10,17 +16,17 @@ def main():
     load_dotenv()
 
     token = os.getenv("TELEGRAM_TOKEN")
-    gemini_key = os.getenv("GEMINI_API_KEY")
+    anthropic_key = os.getenv("ANTHROPIC_API_KEY")
 
-    if not token or not gemini_key:
-        print("TELEGRAM_TOKEN ve GEMINI_API_KEY .env dosyasında tanımlanmalı!")
+    if not token or not anthropic_key:
+        print("TELEGRAM_TOKEN ve ANTHROPIC_API_KEY .env dosyasında tanımlanmalı!")
         return
 
     db = Database("bot_data.db")
     db.init()
 
-    gemini = GeminiClient(gemini_key)
-    handlers = create_handlers(db, gemini)
+    ai = ClaudeClient(anthropic_key)
+    handlers = create_handlers(db, ai)
 
     app = ApplicationBuilder().token(token).build()
 
@@ -35,7 +41,7 @@ def main():
     app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, handlers["handle_text"]))
 
     print("Şef Bot çalışıyor...")
-    app.run_polling()
+    app.run_polling(drop_pending_updates=True)
 
 
 if __name__ == "__main__":

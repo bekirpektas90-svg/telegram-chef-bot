@@ -6,7 +6,7 @@ from bot.prompts import SYSTEM_PROMPT, VISION_PROMPT, RECIPE_PROMPT, INTENT_PROM
 class GeminiClient:
     def __init__(self, api_key: str):
         genai.configure(api_key=api_key)
-        self.model = genai.GenerativeModel("gemini-1.5-flash")
+        self.model = genai.GenerativeModel("gemini-2.0-flash-lite")
 
     async def recognize_photo(self, image_bytes: bytes) -> list[str]:
         response = await self.model.generate_content_async(

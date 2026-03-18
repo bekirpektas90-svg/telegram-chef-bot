@@ -1,10 +1,15 @@
+import logging
+import traceback
+
 from telegram import Update
 from telegram.ext import ContextTypes
 from bot.database import Database
-from bot.gemini_client import GeminiClient
+from bot.claude_client import ClaudeClient
+
+logger = logging.getLogger(__name__)
 
 
-def create_handlers(db: Database, gemini: GeminiClient):
+def create_handlers(db: Database, ai: ClaudeClient):
 
     async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
         await update.message.reply_text(
@@ -67,12 +72,13 @@ def create_handlers(db: Database, gemini: GeminiClient):
             return
         await update.message.reply_text("🍳 Tariflere bakıyorum...")
         try:
-            recipes = await gemini.suggest_recipes(items)
+            recipes = await ai.suggest_recipes(items)
             db.add_message(user_id, "user", "/neyapsam")
             db.add_message(user_id, "assistant", recipes)
             await update.message.reply_text(recipes)
         except Exception as e:
-            await update.message.reply_text("Bir hata oluştu, tekrar dene.")
+            logger.error(f"neyapsam error: {e}\n{traceback.format_exc()}")
+            await update.message.reply_text(f"Hata: {e}")
 
     async def gecmis(update: Update, context: ContextTypes.DEFAULT_TYPE):
         user_id = update.effective_user.id
@@ -104,7 +110,7 @@ def create_handlers(db: Database, gemini: GeminiClient):
         image_bytes = await file.download_as_bytearray()
 
         try:
-            recognized = await gemini.recognize_photo(bytes(image_bytes))
+            recognized = await ai.recognize_photo(bytes(image_bytes))
             if not recognized:
                 await update.message.reply_text("Fotoğrafta malzeme bulamadım. Tekrar dener misin?")
                 return
@@ -117,7 +123,8 @@ def create_handlers(db: Database, gemini: GeminiClient):
             context.user_data["pending_ingredients"] = recognized
             await update.message.reply_text("\n".join(lines))
         except Exception as e:
-            await update.message.reply_text("Fotoğrafı okuyamadım, tekrar dener misin?")
+            logger.error(f"handle_photo error: {e}\n{traceback.format_exc()}")
+            await update.message.reply_text(f"Fotoğraf hatası: {e}")
 
     async def handle_text(update: Update, context: ContextTypes.DEFAULT_TYPE):
         user_id = update.effective_user.id
@@ -128,7 +135,7 @@ def create_handlers(db: Database, gemini: GeminiClient):
             return await _handle_photo_confirmation(update, context, pending, text)
 
         try:
-            intent_result = await gemini.detect_intent(text)
+            intent_result = await ai.detect_intent(text)
             intent = intent_result["intent"]
             items = intent_result["items"]
 
@@ -154,11 +161,12 @@ def create_handlers(db: Database, gemini: GeminiClient):
                 ingredients = db.get_ingredients(user_id)
                 history = db.get_chat_history(user_id)
                 db.add_message(user_id, "user", text)
-                response = await gemini.chat(text, ingredients, history)
+                response = await ai.chat(text, ingredients, history)
                 db.add_message(user_id, "assistant", response)
                 await update.message.reply_text(response)
-        except Exception:
-            await update.message.reply_text("Bir hata oluştu, tekrar dene.")
+        except Exception as e:
+            logger.error(f"handle_text error: {e}\n{traceback.format_exc()}")
+            await update.message.reply_text(f"Hata: {e}")
 
     async def _handle_photo_confirmation(update, context, pending, text):
         user_id = update.effective_user.id
