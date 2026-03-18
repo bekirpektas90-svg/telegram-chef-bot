@@ -498,6 +498,7 @@ def create_handlers(db: Database, ai: ClaudeClient):
         fallbacks=[CommandHandler("iptal", cancel)],
         per_user=True,
         per_chat=True,
+        per_message=False,
     )
 
     return {
