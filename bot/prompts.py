@@ -53,13 +53,21 @@ INTENT_PROMPT = """Kullanıcının mesajını analiz et. Aşağıdaki JSON forma
 
 {{"intent": "add|remove|query|preference_add|preference_remove|chat", "items": ["item1", "item2"], "response": "kullanıcıya gösterilecek cevap"}}
 
+Son sohbet geçmişi:
+{history}
+
 Kurallar:
-- "ekle", "aldım", "var" gibi → intent: "add", items: malzeme listesi
+- "ekle", "aldım", "var", "hepsini aldım" gibi → intent: "add", items: malzeme listesi
 - "sil", "bitti", "kalmadı", "çıkar" gibi → intent: "remove", items: malzeme listesi
 - "/liste", "ne var", "malzemelerim" gibi → intent: "query", items: []
 - "bundan sonra ... önerme", "... istemiyorum", "sadece ... öner", "... şekilde yaz" gibi tercih belirten ifadeler → intent: "preference_add", items: [tercih cümlesi]
 - "tercihi kaldır", "tercihi sil", "artık önerebilirsin" gibi tercih kaldırma ifadeleri → intent: "preference_remove", items: [kaldırılacak tercih]
 - Diğer her şey → intent: "chat", items: []
 - response alanına her durumda uygun bir Türkçe cevap yaz
+
+ÖNEMLİ:
+- Kullanıcı "hepsini aldım", "hepsini ekle", "listedeki her şeyi aldım" gibi bir şey derse, sohbet geçmişindeki en son önerilen/listelenen TÜM malzemeleri tek tek items dizisine yaz.
+- "hepsini" veya "tümünü" gibi belirsiz ifadeleri asla items olarak ekleme. Geçmişe bakarak gerçek malzeme isimlerini çıkar.
+- Her malzemeyi ayrı bir item olarak yaz. Örn: ["kuzu kıyma", "dana bonfile", "tavuk but"]
 
 Kullanıcı mesajı: {message}"""

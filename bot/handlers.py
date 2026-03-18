@@ -403,7 +403,8 @@ def create_handlers(db: Database, ai: ClaudeClient):
             return await _handle_photo_confirmation(update, context, pending, text)
 
         try:
-            intent_result = await ai.detect_intent(text)
+            history = db.get_chat_history(user_id)
+            intent_result = await ai.detect_intent(text, history)
             intent = intent_result["intent"]
             items = intent_result["items"]
 
@@ -444,7 +445,6 @@ def create_handlers(db: Database, ai: ClaudeClient):
                     await update.message.reply_text("Eşleşen tercih bulamadım. /tercih ile listele.")
             else:
                 ingredients = db.get_ingredients(user_id)
-                history = db.get_chat_history(user_id)
                 profiles = db.get_profiles(user_id)
                 preferences = db.get_preferences(user_id)
                 db.add_message(user_id, "user", text)

@@ -54,11 +54,19 @@ class ClaudeClient:
         )
         return response.content[0].text.strip()
 
-    async def detect_intent(self, message: str) -> dict:
-        prompt = INTENT_PROMPT.format(message=message)
+    async def detect_intent(self, message: str, history: list[dict] = None) -> dict:
+        history_text = ""
+        if history:
+            recent = history[-6:]
+            lines = []
+            for msg in recent:
+                role = "Kullanıcı" if msg["role"] == "user" else "Şef Bot"
+                lines.append(f"{role}: {msg['content']}")
+            history_text = "\n".join(lines)
+        prompt = INTENT_PROMPT.format(message=message, history=history_text or "Geçmiş yok.")
         response = await self.client.messages.create(
             model=self.model,
-            max_tokens=512,
+            max_tokens=1024,
             messages=[{"role": "user", "content": prompt}],
         )
         return self.parse_intent_response(response.content[0].text.strip())
