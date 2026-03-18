@@ -25,7 +25,8 @@ def calculate_daily_needs(
 
     multiplier = ACTIVITY_MULTIPLIERS.get(activity_level, 1.55)
     calories = round(bmr * multiplier)
-    protein = round(weight_kg * 1.0)
+
+    protein = round(weight_kg * 1.3)
 
     return {"calories": calories, "protein": protein}
 
@@ -63,9 +64,16 @@ def format_nutrition_for_prompt(profiles: list[dict]) -> str:
     total_pro = sum(p["daily_protein"] for p in profiles)
     count = len(profiles)
 
-    parts = [f"Hane: {count} kişi"]
+    parts = [f"Hane halkı bilgileri ({count} kişi):"]
     for p in profiles:
-        parts.append(f"- {p['name']}: {p['daily_calories']} kcal, {p['daily_protein']}g protein")
-    parts.append(f"Günlük toplam ihtiyaç: {total_cal} kcal, {total_pro}g protein")
+        gender_label = "Erkek" if p["gender"] == "male" else "Kadın"
+        activity_label = ACTIVITY_LABELS.get(p["activity_level"], p["activity_level"])
+        parts.append(
+            f"- {p['name']}: {gender_label}, {p['age']} yaş, "
+            f"{p['height_cm']}cm, {p['weight_kg']}kg, {activity_label} "
+            f"→ günlük {p['daily_calories']} kcal, {p['daily_protein']}g protein"
+        )
+    parts.append(f"Toplam günlük ihtiyaç: {total_cal} kcal, {total_pro}g protein")
+    parts.append("Bu bilgileri biliyorsun, tekrar sorma. Hesaplamalarda bu verileri kullan.")
 
     return "\n".join(parts)
