@@ -31,13 +31,16 @@ def main():
 
     app = ApplicationBuilder().token(token).build()
 
-    app.add_handler(CommandHandler("start", handlers["start"]))
+    app.add_handler(handlers["onboarding_conv"])
     app.add_handler(CommandHandler("liste", handlers["liste"]))
     app.add_handler(CommandHandler("ekle", handlers["ekle"]))
     app.add_handler(CommandHandler("sil", handlers["sil"]))
     app.add_handler(CommandHandler("neyapsam", handlers["neyapsam"]))
     app.add_handler(CommandHandler("gecmis", handlers["gecmis"]))
     app.add_handler(CommandHandler("temizle", handlers["temizle"]))
+    app.add_handler(CommandHandler("profil", handlers["profil"]))
+    app.add_handler(CommandHandler("profilsil", handlers["profilsil"]))
+    app.add_handler(CommandHandler("tercih", handlers["tercih"]))
     app.add_handler(MessageHandler(filters.PHOTO, handlers["handle_photo"]))
     app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, handlers["handle_text"]))
 

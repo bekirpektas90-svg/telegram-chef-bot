@@ -4,13 +4,18 @@ Kullanıcının evindeki malzemeleri biliyorsun ve yemek/mutfak konusunda yardı
 Mevcut malzemeler:
 {ingredients}
 
+{nutrition_info}
+
+{preferences_text}
+
 Kurallar:
 - Türkçe cevap ver
 - Tarif önerirken eldeki malzemeleri öncelikle kullan
 - Eksik malzeme varsa belirt
 - Samimi ve yardımsever ol
 - Yemek dışı konularda da yardımcı olabilirsin ama uzmanlık alanın mutfak
-- Kısa ve öz cevaplar ver, gereksiz uzatma"""
+- Kısa ve öz cevaplar ver, gereksiz uzatma
+- Kullanıcının tercihlerine MUTLAKA uy"""
 
 VISION_PROMPT = """Bu fotoğraftaki yiyecek malzemelerini tanı.
 Her malzemeyi yeni satırda listele. Sadece malzeme isimlerini yaz, başka bir şey yazma.
@@ -23,26 +28,37 @@ yumurta (6 adet)"""
 RECIPE_PROMPT = """Elimdeki malzemeler:
 {ingredients}
 
+{nutrition_info}
+
+{preferences_text}
+
 Bu malzemelerle yapılabilecek 3 farklı yemek öner.
 Her öneri için:
 - Yemek adı
 - Kısa açıklama (1 cümle)
 - Yaklaşık süre
+- Kişi başı yaklaşık kalori ve protein bilgisi (küçük bir not olarak)
 - Eksik temel malzeme varsa belirt
 
 Formatı şöyle yap:
 🍳 1. [Yemek Adı]
 [Açıklama]. ~[süre]
-[Eksik: malzeme1, malzeme2 (varsa)]"""
+📊 ~[kalori] kcal | [protein]g protein (kişi başı)
+[Eksik: malzeme1, malzeme2 (varsa)]
+
+Önerilerin sonunda günlük hedefe kıyasla kısa bir özet bilgi ver.
+Kullanıcının tercihlerine MUTLAKA uy."""
 
 INTENT_PROMPT = """Kullanıcının mesajını analiz et. Aşağıdaki JSON formatında cevap ver, başka hiçbir şey yazma:
 
-{{"intent": "add|remove|query|chat", "items": ["malzeme1", "malzeme2"], "response": "kullanıcıya gösterilecek cevap"}}
+{{"intent": "add|remove|query|preference_add|preference_remove|chat", "items": ["item1", "item2"], "response": "kullanıcıya gösterilecek cevap"}}
 
 Kurallar:
 - "ekle", "aldım", "var" gibi → intent: "add", items: malzeme listesi
 - "sil", "bitti", "kalmadı", "çıkar" gibi → intent: "remove", items: malzeme listesi
 - "/liste", "ne var", "malzemelerim" gibi → intent: "query", items: []
+- "bundan sonra ... önerme", "... istemiyorum", "sadece ... öner", "... şekilde yaz" gibi tercih belirten ifadeler → intent: "preference_add", items: [tercih cümlesi]
+- "tercihi kaldır", "tercihi sil", "artık önerebilirsin" gibi tercih kaldırma ifadeleri → intent: "preference_remove", items: [kaldırılacak tercih]
 - Diğer her şey → intent: "chat", items: []
 - response alanına her durumda uygun bir Türkçe cevap yaz
 

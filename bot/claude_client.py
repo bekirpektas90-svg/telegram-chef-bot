@@ -2,6 +2,7 @@ import json
 import base64
 import anthropic
 from bot.prompts import SYSTEM_PROMPT, VISION_PROMPT, RECIPE_PROMPT, INTENT_PROMPT
+from bot.nutrition import format_nutrition_for_prompt
 
 
 class ClaudeClient:
@@ -35,9 +36,17 @@ class ClaudeClient:
         lines = text.split("\n")
         return [line.strip() for line in lines if line.strip()]
 
-    async def suggest_recipes(self, ingredients: list[dict]) -> str:
+    async def suggest_recipes(
+        self, ingredients: list[dict], profiles: list[dict] = None, preferences: list[dict] = None
+    ) -> str:
         formatted = self.format_ingredients(ingredients)
-        prompt = RECIPE_PROMPT.format(ingredients=formatted)
+        nutrition_info = format_nutrition_for_prompt(profiles) if profiles else ""
+        preferences_text = self._format_preferences(preferences)
+        prompt = RECIPE_PROMPT.format(
+            ingredients=formatted,
+            nutrition_info=nutrition_info,
+            preferences_text=preferences_text,
+        )
         response = await self.client.messages.create(
             model=self.model,
             max_tokens=2048,
@@ -54,9 +63,18 @@ class ClaudeClient:
         )
         return self.parse_intent_response(response.content[0].text.strip())
 
-    async def chat(self, message: str, ingredients: list[dict], history: list[dict]) -> str:
+    async def chat(
+        self, message: str, ingredients: list[dict], history: list[dict],
+        profiles: list[dict] = None, preferences: list[dict] = None
+    ) -> str:
         formatted_ingredients = self.format_ingredients(ingredients)
-        system = SYSTEM_PROMPT.format(ingredients=formatted_ingredients)
+        nutrition_info = format_nutrition_for_prompt(profiles) if profiles else ""
+        preferences_text = self._format_preferences(preferences)
+        system = SYSTEM_PROMPT.format(
+            ingredients=formatted_ingredients,
+            nutrition_info=nutrition_info,
+            preferences_text=preferences_text,
+        )
 
         messages = []
         for msg in history:
@@ -88,6 +106,15 @@ class ClaudeClient:
             }
         except (json.JSONDecodeError, KeyError):
             return {"intent": "chat", "items": [], "response": raw}
+
+    def _format_preferences(self, preferences: list[dict] = None) -> str:
+        if not preferences:
+            return ""
+        lines = ["Kullanıcının tercihleri:"]
+        for p in preferences:
+            lines.append(f"- {p['preference']}")
+        lines.append("\nBu tercihlere MUTLAKA uy.")
+        return "\n".join(lines)
 
     def format_ingredients(self, items: list[dict]) -> str:
         if not items:
