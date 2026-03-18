@@ -1,0 +1,42 @@
+import os
+from dotenv import load_dotenv
+from telegram.ext import ApplicationBuilder, CommandHandler, MessageHandler, filters
+from bot.database import Database
+from bot.gemini_client import GeminiClient
+from bot.handlers import create_handlers
+
+
+def main():
+    load_dotenv()
+
+    token = os.getenv("TELEGRAM_TOKEN")
+    gemini_key = os.getenv("GEMINI_API_KEY")
+
+    if not token or not gemini_key:
+        print("TELEGRAM_TOKEN ve GEMINI_API_KEY .env dosyasında tanımlanmalı!")
+        return
+
+    db = Database("bot_data.db")
+    db.init()
+
+    gemini = GeminiClient(gemini_key)
+    handlers = create_handlers(db, gemini)
+
+    app = ApplicationBuilder().token(token).build()
+
+    app.add_handler(CommandHandler("start", handlers["start"]))
+    app.add_handler(CommandHandler("liste", handlers["liste"]))
+    app.add_handler(CommandHandler("ekle", handlers["ekle"]))
+    app.add_handler(CommandHandler("sil", handlers["sil"]))
+    app.add_handler(CommandHandler("neyapsam", handlers["neyapsam"]))
+    app.add_handler(CommandHandler("gecmis", handlers["gecmis"]))
+    app.add_handler(CommandHandler("temizle", handlers["temizle"]))
+    app.add_handler(MessageHandler(filters.PHOTO, handlers["handle_photo"]))
+    app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, handlers["handle_text"]))
+
+    print("Şef Bot çalışıyor...")
+    app.run_polling()
+
+
+if __name__ == "__main__":
+    main()
